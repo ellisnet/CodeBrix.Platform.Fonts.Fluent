@@ -36,7 +36,7 @@ This is a content-files font package: it contributes no managed types, so there 
           Glyph="&#xE713;" />
 ```
 
-In a CodeBrix.Platform app, simply adding the package reference is usually enough — the bundled `.props` sets it as the default symbols font, so `<SymbolIcon Symbol="Setting" />` and the `SymbolThemeFontFamily` theme resource resolve to this font without any per-element `FontFamily`.
+A CodeBrix.Platform app needs no reference of its own — the framework package `CodeBrix.Platform.ApacheLicenseForever` already depends on this one, and the bundled `.props` sets it as the default symbols font, so `<SymbolIcon Symbol="Setting" />` and the `SymbolThemeFontFamily` theme resource resolve to this font without any per-element `FontFamily`.
 
 An app that overrides `SymbolThemeFontFamily` (or the default-symbols font family) by hand must point that override at the same `ms-appx:///CodeBrix.Platform.Fonts.Fluent/Fonts/uno-fluentui-assets.ttf` path shown above, or the hand-written value wins and the bundled font is never used.
 

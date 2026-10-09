@@ -39,9 +39,9 @@ WHO NEEDS THIS PACKAGE
   * Any application that wants Fluent iconography in ordinary text
     (`TextBlock`, `Button` content) by naming the font explicitly.
 
-Applications generated from the CodeBrix.Platform application template
-already reference it. Referencing it a second time is harmless but
-unnecessary.
+The framework package, CodeBrix.Platform.ApacheLicenseForever, already
+depends on it, so every CodeBrix.Platform application receives it
+transitively. An explicit reference is harmless but unnecessary.
 
 
 INSTALLATION
@@ -78,8 +78,8 @@ KEY NAMESPACES / USINGS
 
 This package contributes NO namespace and NO type, so there is nothing to
 `using` from it. The types in every example below come from CodeBrix.Platform
-itself (package `CodeBrix.Platform.UI...`, referenced by any application
-head), not from this package:
+itself (package `CodeBrix.Platform.ApacheLicenseForever`, referenced by
+every CodeBrix.Platform application), not from this package:
 
     using Microsoft.UI.Xaml.Controls;   // FontIcon, SymbolIcon, Symbol
     using Microsoft.UI.Xaml.Media;      // FontFamily
@@ -265,9 +265,20 @@ The `cmap` maps 1,409 codepoints. Three of them are not icons:
     U+0020            space
 
 The remaining 1,406 are all in the Private Use Area, spread from U+E001 to
-U+F8AE. Because they are PUA, these codepoints mean NOTHING in any other
-font: text carrying them renders as missing-glyph boxes (or as unrelated
-icons) unless the run is drawn in this font.
+U+F8AE. Because they are PUA, these codepoints carry no agreed meaning in
+any other font. When a `TextBlock` (or a control built on one) meets a
+character its run's font has no glyph for, CodeBrix.Platform looks in the
+framework's symbols font (`FeatureConfiguration.Font.SymbolsFont`, which is
+this font by default) BEFORE any other fallback -- and that check applies
+even when `FeatureConfiguration.Font.RestrictToEmbeddedFonts` is on. So a
+codepoint this font maps draws its icon even in a run set in the text font,
+at the run's font size, unless the run's own font maps that codepoint
+itself (none of the family's text-font packages maps any of this font's
+codepoints). A PUA codepoint this font does NOT map goes on to
+`FeatureConfiguration.Font.FallbackFontFamilies` and then, unless
+`RestrictToEmbeddedFonts` is on, the host's installed fonts, where it may
+pick up an unrelated glyph; when nothing supplies it, the run's own font
+draws its missing-glyph (.notdef) -- blank in some fonts, a box in others.
 
 Coverage by 256-codepoint block (count of mapped codepoints):
 
@@ -704,10 +715,16 @@ COMMON PITFALLS TO AVOID
     read as a condition on the package's imported `.props`. Setting it
     inside a target, or after that import has been evaluated, is too late.
 
-  * PUA CODEPOINTS ARE MEANINGLESS IN A TEXT FONT. A raw PUA codepoint in a
-    `TextBlock` that uses the application's text font gives you a
-    missing-glyph box, not an icon. The run carrying the glyph must carry
-    the symbols font too.
+  * A PUA CODEPOINT IN A TEXT RUN FALLS BACK TO THIS FONT, NOT TO A BOX. A
+    raw PUA codepoint in a `TextBlock` that uses the application's text
+    font draws this font's icon when the font maps it, because the symbols
+    font is the first fallback for a character the run's font lacks. A
+    codepoint this font does not map continues through the ordinary
+    fallback chain and ends as the run's own missing-glyph (or a host
+    font's unrelated glyph). Set the symbols font on the run anyway
+    (`FontIcon`, or `FontFamily="{ThemeResource SymbolThemeFontFamily}"`)
+    when the icon matters: the fallback depends on the run's own font not
+    mapping that codepoint.
 
   * `Glyph` IS A STRING. `new FontIcon { Glyph = "\uE713" }` compiles;
     a `char` does not.
@@ -745,7 +762,9 @@ WHAT THIS PACKAGE DOES NOT DO
 
   * IT IS NOT A TEXT FACE. There are no letters, digits or punctuation in
     it beyond a space. It cannot be an application's `DefaultTextFontFamily`
-    and it is not a fallback for text.
+    and, although it is the first font consulted for a character a text
+    run's font lacks (see GLYPH COVERAGE above), it can only ever supply an
+    icon there, never a letter.
 
   * IT EXPOSES NO MANAGED API. Zero public types. No helper that returns
     the font stream, the font path, or a glyph by name. If you want the
@@ -768,8 +787,13 @@ WHAT THIS PACKAGE DOES NOT DO
     resolution, it does not appear in application-template font pickers,
     and it prunes nothing at build time.
 
-  * IT DOES NOT FALL BACK TO A SYSTEM ICON FONT. If a codepoint is not in
-    this file you get that font's missing-glyph, by design.
+  * IT SUPPLIES NO FALLBACK ICON FONT. A codepoint not in this file goes
+    through CodeBrix.Platform's missing-character fallback
+    (`FeatureConfiguration.Font.FallbackFontFamilies`, then the host
+    machine's installed fonts unless
+    `FeatureConfiguration.Font.RestrictToEmbeddedFonts` is on); when nothing
+    supplies it you get this font's missing-glyph. Do not rely on a host
+    icon font.
 
   * IT DOES NOT DRAW ANYTHING BY ITSELF. Rendering, layout and theming all
     belong to CodeBrix.Platform.
